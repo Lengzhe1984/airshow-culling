@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>航展筛选工具</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;--bg:#101418;--panel:#1a2026;--panel-hi:#202932;--line:#35414d;--text:#f1f3f4;--muted:#afb9c1;--signal:#ffce82;--s:#f5c57c;--a:#a6e1be;--b:#a9cdeb;--c:#ffb8af}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 -apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif}
+header,main{max-width:1560px;margin:0 auto;padding:30px clamp(17px,4vw,66px)}
+header{padding-bottom:19px}
+h1{font-size:clamp(30px,5vw,56px);letter-spacing:-.045em;line-height:1.08;margin:7px 0 13px;font-weight:680}
+h2{font-size:19px;margin:0 0 12px}
+p{margin:4px 0}
+p.muted,.muted{color:var(--muted)}
+pre{white-space:pre-wrap;word-break:break-all}
+a{color:#ffd391;text-underline-offset:3px}
+header .links{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:16px}
+.grade-strip{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+button,select,input{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:7px}
+button,select{cursor:pointer;padding:8px 11px}
+input{padding:7px 10px}
+:focus-visible{outline:2px solid var(--signal);outline-offset:3px}
+button:hover,button[aria-pressed=true]{background:var(--panel-hi);border-color:var(--signal)}
+button[disabled]{cursor:default;opacity:.45}
+.tier{font-variant-numeric:tabular-nums;font-weight:750}
+[data-grade=S]{--tier:var(--s)}
+[data-grade=A]{--tier:var(--a)}
+[data-grade=B]{--tier:var(--b)}
+[data-grade=C]{--tier:var(--c)}
+.tier{color:var(--tier,var(--muted))}
+main{padding-top:8px}
+details.help{margin-bottom:15px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;color:var(--muted)}
+details summary{cursor:pointer;color:var(--text)}
+.controls{display:flex;gap:9px 13px;flex-wrap:wrap;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.controls label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.controls input[type=number]{width:92px}
+.controls input[type=search]{width:min(235px,72vw)}
+#result{margin:11px 0;color:var(--muted)}
+#photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,251px),1fr));gap:14px}
+.group-title{grid-column:1/-1;margin:11px 0 0;border-block-start:1px solid var(--line);padding-top:10px;color:var(--text)}
+.card{margin:0;padding:0;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--panel);text-align:left;width:100%;display:grid;align-content:start}
+.card:hover{background:var(--panel-hi)}
+.card img{width:100%;height:100%;object-fit:contain;display:block;aspect-ratio:4/3;background:#080b0d}
+.card .caption{display:grid;gap:3px;padding:10px 11px 12px}
+.card .caption .top{display:flex;justify-content:space-between;align-items:center;gap:7px}
+.card .caption .name{font-weight:650;overflow-wrap:anywhere}
+.card .caption .description{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.card .caption .decision{font-size:13px;color:var(--text)}
+#more{display:block;margin:20px auto 0}
+#more[hidden]{display:none}
+dialog{width:min(1400px,96vw);max-width:none;max-height:94vh;padding:0;border:1px solid var(--line);border-radius:13px;background:var(--bg);color:var(--text);overflow:auto}
+dialog::backdrop{background:#000b}
+.detail-header{display:flex;justify-content:space-between;gap:9px;align-items:center;padding:12px 17px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:2}
+.detail-header h2{margin:0;overflow-wrap:anywhere}
+.nav{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:5px}
+.detail-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,350px);gap:18px;padding:16px}
+.visual{min-width:0}
+.modes{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.figure{text-align:center;background:#080b0d;overflow:auto;min-height:75px;border-radius:7px}
+.figure .image-wrap{position:relative;max-width:100%;display:inline-block;vertical-align:middle}
+.figure img{display:block;max-width:100%;max-height:67vh;width:auto;height:auto}
+.figure.native img{max-width:none;max-height:none}
+.figure .overlay{position:absolute;border:2px solid var(--signal);pointer-events:none;box-shadow:0 0 0 1px #0008}
+.figure .overlay.detail{border-color:#a2ded6;border-style:dashed}
+.legend{font-size:13px;color:var(--muted);margin:7px 0}
+dl{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;margin:9px 0}
+dt{color:var(--muted)}
+dd{margin:0;overflow-wrap:anywhere}
+.reason{background:var(--panel);border-left:2px solid var(--signal);padding:9px 11px;border-radius:4px;margin-top:12px}
+.group-strip{display:flex;flex-wrap:wrap;gap:7px;margin-top:7px}
+.group-strip button{padding:0;overflow:hidden;text-align:left;width:121px}
+.group-strip img{width:100%;height:82px;object-fit:contain;background:#090c10;display:block}
+.group-strip small{display:block;padding:2px 5px}
+@media(max-width:780px){.detail-layout{grid-template-columns:1fr}.detail-header{align-items:flex-start}.detail-header h2{font-size:15px}.nav button{font-size:13px;padding:6px}.figure img{max-height:55vh}}
+</style>
+</head>
+<body>
+<header>
+  <p class="muted" id="phase"></p>
+  <h1>航展筛选工具</h1>
+  <p class="muted" id="scope">__STATIC_SCOPE__</p>
+  <div class="grade-strip" id="tiers" aria-label="按等级筛选" hidden></div>
+  <div class="links"><a href="优选清单.csv">优选清单</a><a href="复核清单.csv">复核清单</a><a href="照片评价.csv">照片评价 CSV</a><a href="JPG-RAW盘点.csv">JPG 与 RAW 对照</a><a href="运行摘要.json">运行摘要</a></div>
+</header>
+<main>
+<details class="help">
+  <summary>如何复核评分</summary>
+  <p>点开照片可查看主体框、主体裁切、原像素细节及轻度调整。原像素细节默认适应窗口，可以切换到 1:1。</p>
+  <p>S 为精品候选，A 为推荐保留，B 需人工复核，C 为低优先。空镜和主体虚化不可辨认的照片直接归 C。只有飞机和附近彩烟都清楚时，彩烟才给综合分加分。</p>
+  <p>优先显示 S/A 候选，无候选时自动展示全部。切换「全部照片」可查 B/C，配合「按连拍分组」可比对同组。相似备选有一张具体参照，差异候选建议独立查看。</p>
+</details>
+<div class="controls" id="controls" aria-label="筛选与排序" hidden>
+  <label>等级<select id="grade"><option value="candidates" selected>S/A 候选</option><option value="">全部照片</option><option>S</option><option>A</option><option>B</option><option>C</option></select></label>
+  <label>最低评分<input id="score" type="number" min="0" max="100" step="1" placeholder="0"></label>
+  <label>场景<select id="scene"><option value="">全部场景</option></select></label>
+  <label>筛选标记<select id="flag"><option value="">全部标记</option></select></label>
+  <label>连拍组<select id="group"><option value="">全部照片</option><option value="__grouped">仅连拍</option><option value="__single">仅独立照</option></select></label>
+  <label>排序<select id="order"><option value="grade">先按等级，再按综合评分</option><option value="score">综合评分从高到低</option><option value="sharpness">主体清晰度从高到低</option><option value="time">拍摄时间从早到晚</option><option value="group">按连拍分组</option></select></label>
+  <label>文件名或原因<input id="search" type="search" placeholder="例如 IMG_0123、热扰动"></label>
+</div>
+<p id="result" aria-live="polite">__STATIC_LISTING__</p>
+<div id="photos">__STATIC_GALLERY__</div>
+<button id="more" hidden>显示更多</button>
+</main>
+<dialog id="view" aria-labelledby="title">
+  <div class="detail-header"><h2 id="title"></h2><div class="nav">
+    <button id="previous" title="方向键左">上一张</button><button id="next" title="方向键右">下一张</button>
+    <button id="close" autofocus>关闭</button></div>
+  </div>
+  <div class="detail-layout">
+    <section class="visual">
+      <div class="modes" id="modes" aria-label="图像视图"></div>
+      <div id="figure" class="figure"></div>
+      <p id="legend" class="legend"></p>
+      <div id="group-neighbors"></div>
+    </section>
+    <section id="info" aria-label="评分和拍摄信息"></section>
+  </div>
+</dialog>
+<script id="photo-data" type="application/json">__PHOTO_DATA__</script>
+<script id="photo-images" type="application/json">__PHOTO_IMAGES__</script>
+<script>
+'use strict';
+const {rows,summary} = JSON.parse(document.getElementById('photo-data').textContent);
+const imageSources = JSON.parse(document.getElementById('photo-images').textContent);
+const $ = id => document.getElementById(id);
+const tiers = {S:'精品候选',A:'推荐保留',B:'人工复核',C:'低优先'};
+const modes = {preview:'原始预览',subject:'主体放大',detail:'原像素细节',edited:'轻度调整'};
+const labels = {preview:'橙框是用于测量的主体，蓝色虚线框是细节取样范围。',subject:'按定位框裁切，保留少量周边环境。',detail:'从 JPG 原像素裁切，未做锐化。',edited:'基于 JPG 的轻度影调预览。'};
+const unreadable = new Set(['天空空镜','主体虚化不可辨认']);
+const isCandidate = row => !row.error && (row.grade==='S'||row.grade==='A');
+const candidateCount = rows.filter(isCandidate).length;
+let matching=[], active=null, mode='preview', native=false, visible=96;
+const grouped = new Map();
+for (const r of rows) if (r.group) {
+  if (!grouped.has(r.group)) grouped.set(r.group,[]);
+  grouped.get(r.group).push(r);
+}
+function node(tag, text='', cls=''){
+  const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;
+}
+function button(text, action){
+  const e=node('button',text);e.type='button';e.addEventListener('click',action);return e;
+}
+function filename(r){return r.relative.split('/').at(-1);}
+function asset(r, kind){return imageSources[r.asset]?.[kind] || kind+'/'+r.asset+'.jpg';}
+function addOptions(select, values){
+  for(const value of values){
+    const e=node('option',value);e.value=value;select.append(e);
+  }
+}
+function img(r,kind,lazy=false){
+  const e=node('img');
+  if(lazy)e.loading='lazy';
+  e.src=asset(r,kind);e.alt=filename(r)+' '+modes[kind];e.decoding='async';
+  return e;
+}
+function header(){
+  $('phase').textContent=summary.mode==='阶段一试跑' ? '阶段一试跑 · 分层抽样' : summary.mode;
+  $('scope').textContent=summary.model_mode+' · 已评价 '+summary.ok_count+' / '+summary.sample_count+' 张 · '+candidateCount+' 张 S/A 候选 · '+summary.groups+' 组连拍';
+  const shortcuts=[['candidates','S/A 候选 '+candidateCount],['','全部照片 '+rows.length],
+    ...Object.entries(tiers).map(([t,name])=>[t,t+' '+name+' '+(summary.grade_counts[t]||0)])];
+  for(const [value,name] of shortcuts){
+    const b=button(name,()=>{
+      $('grade').value=value;refresh();
+    });
+    b.dataset.grade=value;b.className='tier';$('tiers').append(b);
+  }
+  addOptions($('scene'),[...new Set(rows.map(r=>r.scene).filter(Boolean))].sort());
+  addOptions($('flag'),[...new Set(rows.map(r=>r.quality_flag).filter(Boolean))].sort());
+  addOptions($('group'),[...grouped.keys()]);
+}
+function card(r){
+  const b=button('',()=>{active=r;mode='preview';native=false;openDetails();});
+  b.className='card';
+  if(!r.error)b.append(img(r,'preview',true));
+  const c=node('span','','caption'), top=node('span','','top');
+  top.append(node('span',filename(r),'name'));
+  const badge=node('span',r.grade+' · '+(r.score??'—'),'tier');badge.dataset.grade=r.grade;top.append(badge);
+  c.append(top,node('span',[r.scene,r.time?.slice(0,19),r.focal?r.focal+' mm':''].filter(Boolean).join(' · '),'description'));
+  c.append(node('span',[r.quality_flag,r.decision,r.group].filter(Boolean).join(' · '),'decision'));
+  b.append(c);return b;
+}
+function render(){
+  const fragment=document.createDocumentFragment();
+  let last=null;
+  for(const r of matching.slice(0,visible)){
+    if($('order').value==='group' && last!==(r.group||'')){
+      const line = r.group ? r.group+' · '+grouped.get(r.group).length+' 张入样' : '独立照片';
+      fragment.append(node('h2',line,'group-title'));last=r.group||'';
+    }
+    fragment.append(card(r));
+  }
+  $('photos').replaceChildren(fragment);
+  $('result').textContent=matching.length?'匹配 '+matching.length+' 张'+(matching.length>visible?'，显示前 '+visible+' 张':''):'没有符合条件的照片';
+  $('more').hidden=matching.length<=visible;
+}
+function refresh(){
+  const grade=$('grade').value, group=$('group').value, scene=$('scene').value, order=$('order').value;
+  const flag=$('flag').value;
+  const search=$('search').value.trim().toLowerCase(), minimum=Number($('score').value);
+  for(const b of $('tiers').children)b.setAttribute('aria-pressed',grade===b.dataset.grade);
+  matching=rows.filter(r=>(!grade||(grade==='candidates'?isCandidate(r):r.grade===grade))&&(!scene||r.scene===scene)&&
+    (!flag||r.quality_flag===flag)&&
+    (!minimum||(r.score??0)>=minimum)&&
+    (!group||(group==='__grouped'?r.group:group==='__single'?!r.group:r.group===group))&&
+    (!search||[r.relative,r.reason,r.group,r.decision,r.scene,r.quality_flag].filter(Boolean).join(' ').toLowerCase().includes(search)));
+  const rank=(a,b)=>(b.score??-1)-(a.score??-1)||a.index-b.index;
+  if(order==='grade')matching.sort((a,b)=>'SABC'.indexOf(a.grade)-'SABC'.indexOf(b.grade)||rank(a,b));
+  if(order==='score')matching.sort(rank);
+  if(order==='sharpness')matching.sort((a,b)=>(b.sharpness??-1)-(a.sharpness??-1)||rank(a,b));
+  if(order==='time')matching.sort((a,b)=>a.index-b.index);
+  if(order==='group')matching.sort((a,b)=>(grouped.get(a.group)?.[0]?.index??Infinity)-(grouped.get(b.group)?.[0]?.index??Infinity)||rank(a,b));
+  visible=96;render();
+}
+function mark(wrap,box,detail=false){
+  const [x,y,x2,y2]=box;
+  const marker=node('span','','overlay'+(detail?' detail':''));
+  marker.style.cssText='left:'+100*x/active.image_width+'%;top:'+100*y/active.image_height+'%;width:'+100*(x2-x)/active.image_width+'%;height:'+100*(y2-y)/active.image_height+'%';
+  wrap.append(marker);
+}
+function panel(){
+  $('title').textContent=filename(active)+' · '+active.grade+' '+tiers[active.grade];
+  for(const [name,delta] of [['previous',-1],['next',1]]){
+    const idx=matching.indexOf(active)+delta;
+    $(name).disabled=!matching[idx]||matching.indexOf(active)<0;
+  }
+  $('modes').replaceChildren();
+  $('figure').replaceChildren();
+  $('figure').classList.toggle('native',mode==='detail'&&native);
+  if(!active.error){
+    for(const [key,name] of Object.entries(modes)){
+      const b=button(name,()=>{mode=key;native=false;updateImage();});
+      b.setAttribute('aria-pressed',mode===key);$('modes').append(b);
+    }
+    if(mode==='detail'){
+      const b=button(native?'适应窗口':'按 1:1 显示',()=>{native=!native;updateImage();});
+      b.setAttribute('aria-pressed',native);$('modes').append(b);
+    }
+    const wrap=node('span','','image-wrap');wrap.append(img(active,mode));
+    if(mode==='preview'){
+      if(!unreadable.has(active.quality_flag)) mark(wrap,active.box);
+      if(active.quality_flag!=='天空空镜') mark(wrap,active.detail_box,true);
+    }
+    $('figure').append(wrap);
+  }
+  $('legend').textContent=active.error||labels[mode]+(mode==='edited'?' '+active.edit:'');
+  if(mode==='preview'&&unreadable.has(active.quality_flag)){
+    $('legend').textContent=active.quality_flag==='天空空镜'?'天空空镜，无可用的飞机定位框。':'蓝色虚线框是用于复核的细节取样范围。';
+  }
+}
+function updateImage(){
+  panel();
+  const buttons=[...$('modes').querySelectorAll('button')];
+  if(buttons.length) (native?buttons.at(-1):buttons[Object.keys(modes).indexOf(mode)]).focus({preventScroll:true});
+}
+function meta(){
+  const target=$('info');target.replaceChildren();
+  target.append(node('h2','照片评价'));
+  const entries=[
+    ['综合／清晰度',active.score==null?'—':active.score+' / '+(unreadable.has(active.quality_flag)?'—':active.sharpness)],
+    ['筛选标记',active.quality_flag],
+    ['彩烟层次分',active.smoke_score==null?'':String(active.smoke_score)],
+    ['构图／曝光／洁净度',active.composition==null?'—':[active.composition,active.exposure_score,active.cleanliness].join(' / ')],
+    ['推测场景',active.scene],['定位',active.method&&active.method+' · '+Math.round(active.confidence*100)+'% 指标'],
+    ['清晰度线索',active.blur],['记录价值线索',active.moment_cue],['拍摄时间',active.time&&active.time+'（'+active.precision+'）'],
+    ['相机／镜头',active.camera&&[active.camera,active.lens].filter(Boolean).join(' / ')],
+    ['焦距／快门／ISO',active.exposure&&[active.focal+' mm',active.exposure+' s','ISO '+active.iso].join(' / ')],
+    ['主体面积',active.area_pct==null?'':active.area_pct+'%'],
+    ['连拍建议',[active.group,active.decision].filter(Boolean).join(' · ')],['相似参照',active.similar_to],
+    ['原始 JPG',active.path],['对应 RAW',active.raw||active.pair],
+  ];
+  const dl=node('dl');
+  for(const [label,value] of entries)if(value){dl.append(node('dt',label),node('dd',String(value)));}
+  target.append(dl,node('p',active.reason,'reason'));
+  if(active.group_reason)target.append(node('p',active.group_reason,'reason'));
+}
+function neighbors(){
+  const target=$('group-neighbors');target.replaceChildren();
+  if(!active.group)return;
+  const group=grouped.get(active.group);
+  const heading=node('h2','同组入样 · '+group.length+' 张');
+  const strip=node('div','','group-strip');
+  for(const r of group){
+    const thumb=button('',()=>{active=r;updateDetails();});
+    thumb.setAttribute('aria-pressed',active===r);
+    thumb.append(img(r,'preview',true),node('small',filename(r)+' · '+r.grade+' '+r.score),
+      node('small',r.decision));
+    strip.append(thumb);
+  }
+  target.append(heading,strip);
+}
+function updateDetails(){panel();meta();neighbors();}
+function openDetails(){updateDetails();if(!$('view').open)$('view').showModal();$('view').scrollTop=0;}
+function browse(delta){
+  const index=matching.indexOf(active);
+  if(index<0||!matching[index+delta])return;
+  active=matching[index+delta];updateDetails();
+}
+for(const id of ['grade','score','scene','flag','group','order','search']) $(id).addEventListener('input',refresh);
+$('more').addEventListener('click',()=>{visible+=96;render();});
+$('previous').addEventListener('click',()=>browse(-1));
+$('next').addEventListener('click',()=>browse(1));
+$('close').addEventListener('click',()=>$('view').close());
+$('view').addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();browse(e.key==='ArrowLeft'?-1:1);}
+});
+if(!candidateCount)$('grade').value='';
+header();refresh();$('controls').hidden=false;$('tiers').hidden=false;
+</script>
+</body>
+</html>

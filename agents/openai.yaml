@@ -1,0 +1,4 @@
+interface:
+  display_name: "航展筛选工具"
+  short_description: "本地筛选航展照片，配对 RAW、评价画质、整理连拍并生成预览相册"
+  default_prompt: "用 $airshow-culling 对指定的航展照片目录进行本地筛选，先抽样 100 张并生成可放大复核的相册。"

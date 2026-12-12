@@ -1,0 +1,12 @@
+*
+!/.gitignore
+!/SKILL.md
+!/README.md
+!/agents/
+!/agents/openai.yaml
+!/scripts/
+!/scripts/*.py
+!/scripts/report.html
+!/scripts/requirements.txt
+!/tests/
+!/tests/*.py
